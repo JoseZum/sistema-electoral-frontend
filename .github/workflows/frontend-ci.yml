@@ -30,7 +30,7 @@ env:
 jobs:
   branch-policy:
     name: 0) Branch Policy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Allow only dev pull requests into main
         shell: bash
@@ -46,7 +46,7 @@ jobs:
 
   static-checks:
     name: 1) Static Checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: branch-policy
     steps:
@@ -73,7 +73,7 @@ jobs:
 
   unit-tests:
     name: 2) Unit Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: static-checks
     steps:
@@ -97,7 +97,7 @@ jobs:
 
   integration-tests:
     name: 3) Integration Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     needs: unit-tests
     steps:
@@ -134,7 +134,7 @@ jobs:
 
   security-audit:
     name: 4) Security Audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: integration-tests
     steps:
@@ -158,7 +158,7 @@ jobs:
 
   lighthouse-audits:
     name: 5) Lighthouse Audits
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     needs: security-audit
     steps:
@@ -198,7 +198,7 @@ jobs:
 
   system-e2e-tests:
     name: 6) System E2E (Backend-owned suite)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     needs: lighthouse-audits
     env:
@@ -313,7 +313,7 @@ jobs:
 
   promote-dev-to-main:
     name: 7) Promote Dev To Main
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: system-e2e-tests
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
