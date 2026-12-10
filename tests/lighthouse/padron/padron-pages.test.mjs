@@ -57,7 +57,7 @@ const STUDENTS = Array.from({ length: 38 }, (_, index) => {
     full_name: `Estudiante Lighthouse ${String(number).padStart(2, '0')}`,
     sede,
     career,
-    degree_level: DEGREE_LEVELS[index % DEGREE_LEVELS.length],
+    cedula: DEGREE_LEVELS[index % DEGREE_LEVELS.length],
   };
 });
 

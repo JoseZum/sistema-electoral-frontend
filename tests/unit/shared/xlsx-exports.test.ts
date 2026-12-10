@@ -43,7 +43,7 @@ describe('XLSX exports', () => {
           email: 'ada@estudiantec.cr',
           sede: 'Cartago',
           career: 'Ingeniería en Computación',
-          degree_level: 'Bachillerato',
+          cedula: 'Bachillerato',
         },
       ],
       { sede: 'Cartago' },

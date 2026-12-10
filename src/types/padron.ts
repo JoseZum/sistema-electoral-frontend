@@ -5,7 +5,7 @@ export type PadronField =
   | 'email'
   | 'sede'
   | 'career'
-  | 'degree_level';
+  | 'cedula';
 
 export const PADRON_FIELDS: PadronField[] = [
   'carnet',
@@ -13,23 +13,19 @@ export const PADRON_FIELDS: PadronField[] = [
   'email',
   'sede',
   'career',
-  'degree_level',
+  'cedula',
 ];
 
 export const REQUIRED_PADRON_FIELDS: PadronField[] = ['carnet', 'full_name', 'email'];
 
-/**
- * Etiquetas de los campos. `degree_level` se nombra «Grado / dato institucional»
- * porque el padrón del TEC dejó de mandar el grado académico en esa columna y
- * hoy trae la cédula.
- */
+/** Etiquetas de los campos. `cedula` antes se llamaba `degree_level`. */
 export const PADRON_FIELD_LABELS: Record<PadronField, string> = {
   carnet: 'Carnet',
   full_name: 'Nombre completo',
   email: 'Correo',
   sede: 'Sede',
   career: 'Carrera',
-  degree_level: 'Grado / dato institucional',
+  cedula: 'Cédula',
 };
 
 export type ColumnMapping = Partial<Record<PadronField, number>>;

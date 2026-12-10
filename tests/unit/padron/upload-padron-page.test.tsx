@@ -51,7 +51,7 @@ const mockAnalysis: PadronAnalysis = {
         email: 'header',
         sede: 'none',
         career: 'none',
-        degree_level: 'none',
+        cedula: 'none',
     },
     missingRequired: [],
     totalRows: 1,

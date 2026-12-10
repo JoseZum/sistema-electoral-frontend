@@ -21,7 +21,7 @@ const mockStudents = [
         full_name: 'Juan Pérez',
         sede: 'Central',
         career: 'Ingeniería',
-        degree_level: 'Bachillerato',
+        cedula: 'Bachillerato',
     },
     {
         id: '2',
@@ -29,7 +29,7 @@ const mockStudents = [
         full_name: 'Ana Gómez',
         sede: 'Occidente',
         career: 'Derecho',
-        degree_level: 'Licenciatura',
+        cedula: 'Licenciatura',
     },
 ];
 
@@ -54,7 +54,7 @@ describe('StudentTable', () => {
         expect(screen.getByText('Nombre')).toBeInTheDocument();
         expect(screen.getByText('Sede')).toBeInTheDocument();
         expect(screen.getByText('Carrera')).toBeInTheDocument();
-        expect(screen.getByText('Grado')).toBeInTheDocument();
+        expect(screen.getByText('Cédula')).toBeInTheDocument();
     });
 
     it('renders all student rows', () => {

@@ -46,7 +46,7 @@ const STUDENTS = [
     full_name: 'Ana Camacho Rojas',
     sede: 'Cartago',
     career: 'Ingenieria en Computacion',
-    degree_level: 'Bachillerato',
+    cedula: 'Bachillerato',
     is_active: true,
   },
   {
@@ -55,7 +55,7 @@ const STUDENTS = [
     full_name: 'Bruno Solis Vega',
     sede: 'San Carlos',
     career: 'Administracion de Empresas',
-    degree_level: 'Bachillerato',
+    cedula: 'Bachillerato',
     is_active: true,
   },
   {
@@ -64,7 +64,7 @@ const STUDENTS = [
     full_name: 'Camila Mora Arias',
     sede: 'Cartago',
     career: 'Ingenieria en Computacion',
-    degree_level: 'Licenciatura',
+    cedula: 'Licenciatura',
     is_active: true,
   },
   {
@@ -73,7 +73,7 @@ const STUDENTS = [
     full_name: 'Diego Vargas Soto',
     sede: 'San Jose',
     career: 'Ingenieria en Produccion Industrial',
-    degree_level: 'Bachillerato',
+    cedula: 'Bachillerato',
     is_active: true,
   },
 ];

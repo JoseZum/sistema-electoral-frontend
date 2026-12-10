@@ -9,10 +9,10 @@ interface Student {
   full_name: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
 }
 
-type SortKey = 'carnet' | 'full_name' | 'sede' | 'career' | 'degree_level';
+type SortKey = 'carnet' | 'full_name' | 'sede' | 'career' | 'cedula';
 type SortDir = 'asc' | 'desc';
 
 interface StudentTableProps {
@@ -48,7 +48,7 @@ export default function StudentTable({ students, onSaveStudent, sedes, careers }
     { key: 'full_name', label: 'Nombre' },
     { key: 'sede', label: 'Sede' },
     { key: 'career', label: 'Carrera' },
-    { key: 'degree_level', label: 'Grado' },
+    { key: 'cedula', label: 'Cédula' },
   ];
 
   const handleSave = async (id: string, data: Partial<Student>) => {
@@ -98,7 +98,7 @@ export default function StudentTable({ students, onSaveStudent, sedes, careers }
                   <td>{student.full_name}</td>
                   <td>{student.sede}</td>
                   <td>{student.career}</td>
-                  <td>{student.degree_level}</td>
+                  <td>{student.cedula}</td>
                   <td>
                     <button
                       className="btn btn-ghost btn-sm"

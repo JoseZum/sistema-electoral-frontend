@@ -24,7 +24,7 @@ const mockStudent = {
   full_name: 'Juan Pérez',
   sede: 'Sede Central',
   career: 'Ingeniería',
-  degree_level: 'Licenciatura',
+  cedula: 'Licenciatura',
   is_active: true,
 };
 
@@ -34,7 +34,7 @@ const mockStudent2 = {
   full_name: 'María García',
   sede: 'Sede Este',
   career: 'Derecho',
-  degree_level: 'Licenciatura',
+  cedula: 'Licenciatura',
   is_active: true,
 };
 

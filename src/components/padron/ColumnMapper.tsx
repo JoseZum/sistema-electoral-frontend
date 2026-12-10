@@ -296,7 +296,7 @@ export default function ColumnMapper({
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem' }}>
               <thead>
                 <tr>
-                  {['Carnet', 'Nombre', 'Correo', 'Sede', 'Carrera', 'Grado'].map((label) => (
+                  {['Carnet', 'Nombre', 'Correo', 'Sede', 'Carrera', 'Cédula'].map((label) => (
                     <th key={label} style={thStyle}>
                       {label}
                     </th>

@@ -8,7 +8,7 @@ interface Student {
   full_name: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
 }
 
 interface EditStudentModalProps {
@@ -30,7 +30,7 @@ export default function EditStudentModal({
     full_name: student.full_name,
     sede: student.sede,
     career: student.career,
-    degree_level: student.degree_level,
+    cedula: student.cedula,
   });
   const [saving, setSaving] = useState(false);
 
@@ -92,8 +92,8 @@ export default function EditStudentModal({
         <input
           className="input"
           style={{ width: '100%', padding: '0.375rem 0.5rem', fontSize: '0.8125rem' }}
-          value={form.degree_level}
-          onChange={(e) => setForm((f) => ({ ...f, degree_level: e.target.value }))}
+          value={form.cedula}
+          onChange={(e) => setForm((f) => ({ ...f, cedula: e.target.value }))}
         />
       </td>
       <td style={{ padding: '0.5rem' }}>

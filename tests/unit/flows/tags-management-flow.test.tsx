@@ -51,7 +51,7 @@ vi.mock('@/components/tags/TagMembersEditor', () => ({
                             full_name: 'Juan Pérez',
                             sede: 'Cartago',
                             career: 'Computación',
-                            degree_level: 'Bachillerato',
+                            cedula: 'Bachillerato',
                             is_active: true,
                         },
                     ])
@@ -84,7 +84,7 @@ const mockTagDetail = {
             full_name: 'Juan Pérez',
             sede: 'Cartago',
             career: 'Computación',
-            degree_level: 'Bachillerato',
+            cedula: 'Bachillerato',
             is_active: true,
         },
     ],

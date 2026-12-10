@@ -16,7 +16,7 @@ interface Student {
   email: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
 }
 
 interface StudentsResponse {
@@ -44,7 +44,7 @@ const EXPORT_HEADERS = [
   'Correo',
   'Sede',
   'Carrera',
-  'Grado',
+  'Cédula',
 ] as const;
 
 // Escapa un valor para CSV siguiendo la misma convención del módulo de auditoría:
@@ -68,7 +68,7 @@ function buildPadronCsv(students: Student[]): string {
         student.email,
         student.sede,
         student.career,
-        student.degree_level,
+        student.cedula,
       ]
         .map(csvEscape)
         .join(',')

@@ -19,7 +19,7 @@ const mockStudent = {
   full_name: 'Juan Pérez',
   sede: 'Sede Central',
   career: 'Ingeniería',
-  degree_level: 'Licenciatura',
+  cedula: 'Licenciatura',
 };
 
 const mockSedes = ['Sede Central', 'Sede Regional'];
@@ -113,7 +113,7 @@ describe('EditStudentModal', () => {
         full_name: 'Carlos Ramírez',
         sede: 'Sede Central',
         career: 'Ingeniería',
-        degree_level: 'Licenciatura',
+        cedula: 'Licenciatura',
       });
     });
   });

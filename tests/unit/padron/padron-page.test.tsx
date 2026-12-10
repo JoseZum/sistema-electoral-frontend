@@ -82,7 +82,7 @@ const mockStudentsResponse = {
             full_name: 'Juan Pérez',
             sede: 'Sede Central',
             career: 'Ingeniería',
-            degree_level: 'Licenciatura',
+            cedula: 'Licenciatura',
         },
     ],
     total: 1,

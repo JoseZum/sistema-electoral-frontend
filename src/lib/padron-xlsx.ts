@@ -14,7 +14,7 @@ export interface PadronStudentRow {
   email: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
 }
 
 export interface PadronXlsxMeta {
@@ -59,7 +59,7 @@ function createPadronSheet(students: PadronStudentRow[], meta: PadronXlsxMeta, g
       bodyCell(student.email ?? '', zebra),
       bodyCell(student.sede ?? '', zebra),
       bodyCell(student.career ?? '', zebra),
-      bodyCell(student.degree_level ?? '', zebra),
+      bodyCell(student.cedula ?? '', zebra),
     ];
   });
 
@@ -83,7 +83,7 @@ function createPadronSheet(students: PadronStudentRow[], meta: PadronXlsxMeta, g
     [title, null, null, null, null, null],
     [subtitle, null, null, null, null, null],
     [null, null, null, null, null, null],
-    ['Carnet', 'Nombre completo', 'Correo', 'Sede', 'Carrera', 'Grado'].map(headerCell),
+    ['Carnet', 'Nombre completo', 'Correo', 'Sede', 'Carrera', 'Cédula'].map(headerCell),
     ...rows,
   ];
 }

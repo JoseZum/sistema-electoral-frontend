@@ -46,7 +46,7 @@ type TagMembersEditorMockProps = {
         full_name: string;
         sede: string;
         career: string;
-        degree_level: string;
+        cedula: string;
         is_active: boolean;
     }>) => void;
 };
@@ -135,7 +135,7 @@ vi.mock('@/components/tags/TagMembersEditor', () => ({
                         full_name: 'Juan Pérez',
                         sede: 'Central',
                         career: 'Ingeniería',
-                        degree_level: 'Bachillerato',
+                        cedula: 'Bachillerato',
                         is_active: true,
                     },
                 ])

@@ -41,7 +41,7 @@ const mockTagDetail = {
       full_name: 'John Doe',
       sede: 'Main',
       career: 'Engineering',
-      degree_level: 'Bachelor',
+      cedula: 'Bachelor',
       is_active: true,
     },
   ],

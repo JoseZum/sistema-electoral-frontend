@@ -14,7 +14,7 @@ export interface TagStudent {
   full_name: string;
   sede: string;
   career: string;
-  degree_level: string;
+  cedula: string;
   is_active: boolean;
 }
 
