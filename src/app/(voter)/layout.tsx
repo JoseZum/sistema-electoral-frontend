@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import Loader from '@/components/Loader';
+import SupportButton from '@/components/support/SupportButton';
 
 /**
  * Selector entre las dos secciones del votante.
@@ -103,6 +104,7 @@ export default function VoterLayout({
 
         {children}
       </main>
+      <SupportButton />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth-context';
 import Sidebar from '@/components/dashboard/Sidebar';
 import Header from '@/components/dashboard/Header';
 import Loader from '@/components/Loader';
+import SupportButton from '@/components/support/SupportButton';
 
 export default function DashboardLayout({
   children,
@@ -36,6 +37,7 @@ export default function DashboardLayout({
       <div className="main">
         <Header onToggleSidebar={() => setSidebarOpen((o) => !o)} />
         <main className="main-body view-enter">{children}</main>
+        <SupportButton />
       </div>
     </div>
   );
