@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api-client';
+import { formatCountdownDuration } from '@/lib/election-countdown';
 import { useAuth } from '@/lib/auth-context';
 import TagBadge from '@/components/tags/TagBadge';
 import type { VoterElection } from '@/types/elections';
@@ -32,12 +33,9 @@ function useCountdown(endTime: string | null) {
         return;
       }
 
-      const hours = Math.floor(diff / 3_600_000);
-      const mins = Math.floor((diff % 3_600_000) / 60_000);
-      const secs = Math.floor((diff % 60_000) / 1000);
       const totalSeconds = Math.floor(diff / 1000);
 
-      setText(`${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
+      setText(formatCountdownDuration(diff));
 
       if (totalSeconds < 30 * 60) setUrgency('urgent');
       else if (totalSeconds < 2 * 3_600) setUrgency('warning');
