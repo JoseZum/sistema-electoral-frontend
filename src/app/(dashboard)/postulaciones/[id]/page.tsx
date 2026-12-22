@@ -148,6 +148,7 @@ export default function RevisarPostulacionesPage() {
       APPROVED: 0,
       CONDITIONED: 0,
       REJECTED: 0,
+      WITHDRAWN: 0,
     };
     for (const application of applications) base[application.status] += 1;
     return base;
@@ -214,7 +215,8 @@ export default function RevisarPostulacionesPage() {
 
   if (loading) return <Loader />;
 
-  const canReview = detail && detail.status !== 'DRAFT';
+  const withdrawn = detail?.status === 'WITHDRAWN';
+  const canReview = detail && detail.status !== 'DRAFT' && !withdrawn;
   const otherEnabled = form?.allow_other_documents ?? false;
   const visibleFileFields = FILE_FIELDS.filter((field) => field.key !== 'other' || otherEnabled);
 
@@ -330,7 +332,7 @@ export default function RevisarPostulacionesPage() {
             {!detailLoading && detail && (
               <>
                 {/* Resolución vigente */}
-                {detail.status !== 'SUBMITTED' && detail.status !== 'DRAFT' && (
+                {detail.status !== 'SUBMITTED' && detail.status !== 'DRAFT' && !withdrawn && (
                   <div
                     className={`postulacion-banner ${
                       detail.status === 'APPROVED' ? 'approved' : detail.status === 'CONDITIONED' ? 'conditioned' : 'rejected'
@@ -420,7 +422,13 @@ export default function RevisarPostulacionesPage() {
                 <section className="card" style={{ padding: '1.25rem', display: 'grid', gap: '1rem' }}>
                   <div className="overline">Resolver postulación</div>
 
-                  {!canReview ? (
+                  {withdrawn ? (
+                    <div className="postulacion-banner info">
+                      <div className="postulacion-banner-title">Postulación retirada</div>
+                      El estudiante la retiró y sus datos se borraron el{' '}
+                      {formatDateTime(detail.data_erased_at)}
+                    </div>
+                  ) : !canReview ? (
                     <div className="postulacion-banner info">
                       <div className="postulacion-banner-title">Borrador sin enviar</div>
                       El estudiante empezó a llenar el formulario pero todavía no lo ha enviado,

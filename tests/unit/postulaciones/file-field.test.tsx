@@ -18,7 +18,6 @@ function buildFile(overrides: Partial<ApplicationFileMeta> = {}): ApplicationFil
 
 const baseProps = {
   label: 'Copia de la identificación',
-  hint: 'PDF o imagen',
   onUpload: vi.fn(),
   onRemove: vi.fn(),
   onView: vi.fn(),
@@ -32,8 +31,7 @@ describe('FileField editable', () => {
   it('ofrece subir cuando no hay archivo', () => {
     render(<FileField {...baseProps} files={[]} editable />);
 
-    expect(screen.getByText('Arrastra el archivo o haz clic')).toBeInTheDocument();
-    expect(screen.queryByText('Bloqueado')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Subir archivo/ })).toBeEnabled();
   });
 
   it('muestra el archivo subido con acciones de ver y eliminar', () => {
@@ -41,8 +39,8 @@ describe('FileField editable', () => {
 
     expect(screen.getByText('cedula.pdf')).toBeInTheDocument();
     expect(screen.getByText('2 KB')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ver' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Ver/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Eliminar/ })).toBeInTheDocument();
   });
 
   it('en un campo de archivo único no deja añadir un segundo', () => {
@@ -82,6 +80,16 @@ describe('FileField editable', () => {
     expect(baseProps.onUpload).toHaveBeenCalledWith(file);
   });
 
+  it('acepta un archivo arrastrado a la fila y dice cuál hay que corregir', () => {
+    const { container } = render(<FileField {...baseProps} files={[]} editable toFix />);
+    const file = new File(['x'], 'ok.pdf', { type: 'application/pdf' });
+
+    fireEvent.drop(container.firstElementChild!, { dataTransfer: { files: [file] } });
+
+    expect(baseProps.onUpload).toHaveBeenCalledWith(file);
+    expect(screen.getByText('Por corregir')).toBeInTheDocument();
+  });
+
   it('solo acepta PDF e imágenes', () => {
     render(<FileField {...baseProps} files={[]} editable />);
 
@@ -91,19 +99,18 @@ describe('FileField editable', () => {
 });
 
 describe('FileField bloqueado', () => {
-  it('marca el campo como bloqueado y esconde las acciones de escritura', () => {
+  it('esconde las acciones de escritura', () => {
     render(<FileField {...baseProps} files={[buildFile()]} editable={false} />);
 
-    expect(screen.getByText('Bloqueado')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Eliminar' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Arrastra el archivo o haz clic')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Eliminar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Subir/ })).not.toBeInTheDocument();
   });
 
   it('deja consultar el archivo aunque no se pueda modificar', () => {
     render(<FileField {...baseProps} files={[buildFile()]} editable={false} />);
 
     const file = buildFile();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Ver/ }));
 
     expect(baseProps.onView).toHaveBeenCalledWith(expect.objectContaining({ id: file.id }));
   });

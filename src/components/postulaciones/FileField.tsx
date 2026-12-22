@@ -1,6 +1,6 @@
 'use client';
 
-import { DragEvent, KeyboardEvent, useRef, useState } from 'react';
+import { DragEvent, useRef, useState } from 'react';
 import {
   ACCEPTED_FILE_TYPES,
   MAX_FILE_BYTES,
@@ -10,26 +10,20 @@ import type { ApplicationFileMeta } from '@/types/postulaciones';
 
 interface FileFieldProps {
   label: string;
-  hint: string;
   /** Archivos ya subidos para este campo. */
   files: ApplicationFileMeta[];
   /** false cuando el campo está bloqueado (postulación en revisión o resuelta). */
   editable: boolean;
   multiple?: boolean;
   required?: boolean;
+  /** El Tribunal pidió corregir este documento. */
+  toFix?: boolean;
   uploading?: boolean;
   error?: string | null;
   onUpload: (file: File) => void;
   onRemove: (fileId: string) => void;
   onView: (file: ApplicationFileMeta) => void;
 }
-
-const LockIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-    <rect x="5" y="11" width="14" height="10" rx="2" />
-    <path d="M8 11V8a4 4 0 1 1 8 0v3" />
-  </svg>
-);
 
 const FileIcon = ({ mime }: { mime: string }) =>
   mime === 'application/pdf' ? (
@@ -47,11 +41,11 @@ const FileIcon = ({ mime }: { mime: string }) =>
 
 export default function FileField({
   label,
-  hint,
   files,
   editable,
   multiple = false,
   required = true,
+  toFix = false,
   uploading = false,
   error,
   onUpload,
@@ -84,100 +78,77 @@ export default function FileField({
     handleFile(event.dataTransfer.files[0]);
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!canAddMore || uploading) return;
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      inputRef.current?.click();
-    }
-  };
-
   const shownError = error || localError;
 
   return (
-    <div className="postulacion-file-field">
-      <div className="postulacion-file-head">
-        <span className="postulacion-file-label">
+    <div
+      className={`documento ${dragover ? 'dragover' : ''}`}
+      onDragOver={(event) => {
+        event.preventDefault();
+        if (canAddMore) setDragover(true);
+      }}
+      onDragLeave={() => setDragover(false)}
+      onDrop={handleDrop}
+    >
+      <div className="documento-linea">
+        <span className="documento-nombre">
           {label}
-          {required && <span aria-hidden="true" style={{ color: 'var(--accent)' }}> *</span>}
+          {!required && <span className="hoja-nota"> (opcional)</span>}
+          {toFix && <span className="por-corregir">Por corregir</span>}
         </span>
-        {!editable && (
-          <span className="postulacion-locked-chip">
-            <LockIcon />
-            Bloqueado
-          </span>
+        {canAddMore && (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => inputRef.current?.click()}
+            disabled={uploading}
+          >
+            {uploading ? 'Subiendo…' : files.length > 0 ? 'Añadir otro archivo' : 'Subir archivo'}
+            <span className="sr-only">: {label}</span>
+          </button>
         )}
+        {!editable && files.length === 0 && <span className="hoja-nota">Sin archivo adjunto</span>}
       </div>
 
       {files.map((file) => (
-        <div key={file.id} className="postulacion-file-chip">
-          <span className="postulacion-file-chip-icon">
+        <div key={file.id} className="documento-linea">
+          <span className="documento-archivo">
             <FileIcon mime={file.mime_type} />
+            <span className="documento-archivo-nombre" title={file.file_name}>{file.file_name}</span>
+            <span className="documento-archivo-peso">{formatFileSize(file.size_bytes)}</span>
           </span>
-          <span className="postulacion-file-chip-name" title={file.file_name}>
-            {file.file_name}
-          </span>
-          <span className="postulacion-file-chip-size">{formatFileSize(file.size_bytes)}</span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onView(file)}>
-            Ver
-          </button>
-          {editable && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => onRemove(file.id)}
-              disabled={uploading}
-            >
-              Eliminar
+          <span className="documento-acciones hoja-nota">
+            <button type="button" className="enlace" onClick={() => onView(file)}>
+              Ver<span className="sr-only">: {file.file_name}</span>
             </button>
-          )}
+            {editable && (
+              <button
+                type="button"
+                className="enlace"
+                onClick={() => onRemove(file.id)}
+                disabled={uploading}
+              >
+                Eliminar<span className="sr-only">: {file.file_name}</span>
+              </button>
+            )}
+          </span>
         </div>
       ))}
 
       {canAddMore && (
-        <div
-          className={`postulacion-drop ${dragover ? 'dragover' : ''}`}
-          onClick={() => !uploading && inputRef.current?.click()}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragover(true);
+        <input
+          ref={inputRef}
+          type="file"
+          accept={ACCEPTED_FILE_TYPES}
+          style={{ display: 'none' }}
+          onChange={(event) => {
+            handleFile(event.target.files?.[0]);
+            event.target.value = '';
           }}
-          onDragLeave={() => setDragover(false)}
-          onDrop={handleDrop}
-          onKeyDown={handleKeyDown}
-          role="button"
-          tabIndex={uploading ? -1 : 0}
-          aria-label={`Subir ${label}`}
-          aria-disabled={uploading}
-        >
-          <input
-            ref={inputRef}
-            type="file"
-            accept={ACCEPTED_FILE_TYPES}
-            style={{ display: 'none' }}
-            onChange={(event) => {
-              handleFile(event.target.files?.[0]);
-              event.target.value = '';
-            }}
-          />
-          {uploading ? (
-            <span className="postulacion-drop-text">Subiendo…</span>
-          ) : (
-            <>
-              <span className="postulacion-drop-text">
-                {files.length > 0 ? 'Añadir otro archivo' : 'Arrastra el archivo o haz clic'}
-              </span>
-              <span className="postulacion-drop-hint">{hint} · máx. 4 MB</span>
-            </>
-          )}
-        </div>
+        />
       )}
 
-      {!editable && files.length === 0 && (
-        <div className="postulacion-file-empty">Sin archivo adjunto</div>
-      )}
-
-      {shownError && <div className="postulacion-field-error">{shownError}</div>}
+      {shownError && <div className="postulacion-field-error" role="alert">{shownError}</div>}
     </div>
   );
 }

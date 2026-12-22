@@ -5,7 +5,8 @@ export type ApplicationStatus =
   | 'SUBMITTED'
   | 'APPROVED'
   | 'CONDITIONED'
-  | 'REJECTED';
+  | 'REJECTED'
+  | 'WITHDRAWN';
 
 export type ReviewDecision = 'APPROVED' | 'CONDITIONED' | 'REJECTED';
 
@@ -124,6 +125,9 @@ export interface Application {
   reviewed_by: string | null;
   reviewed_at: string | null;
   submitted_at: string | null;
+  consent_version: number | null;
+  consent_at: string | null;
+  data_erased_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -183,6 +187,25 @@ export interface MyApplicationDetail {
   positions: ApplicationPosition[];
   sedes: string[];
   careers: string[];
+}
+
+/** Respuesta de /api/mis-postulaciones/datos. */
+export interface MyData {
+  student: Record<'full_name' | 'carnet' | 'email' | 'cedula' | 'sede' | 'career', string | null>;
+  applications: Array<
+    Pick<
+      Application,
+      | 'id' | 'status' | 'last_name_1' | 'last_name_2' | 'first_name' | 'email' | 'national_id'
+      | 'carnet' | 'phone' | 'sede' | 'career' | 'review_comment' | 'submitted_at'
+      | 'consent_version' | 'consent_at' | 'data_erased_at'
+    > & {
+      form_title: string;
+      position_name: string | null;
+      file_names: string[];
+      erase_on: string | null;
+    }
+  >;
+  voted_in: string[];
 }
 
 // ============================================

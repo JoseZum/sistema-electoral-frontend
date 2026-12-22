@@ -83,64 +83,48 @@ export default function MisPostulacionesPage() {
       ) : (
         <div style={{ display: 'grid', gap: '0.75rem' }}>
           {forms.map((form) => (
-            <div key={form.id} className="card" style={{ padding: '1.25rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexWrap: 'wrap' }}>
-                    <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.125rem', fontWeight: 500 }}>
-                      {form.title}
-                    </h3>
-                    {form.application_status && (
-                      <ApplicationStatusBadge status={form.application_status} size="sm" />
-                    )}
-                  </div>
-
-                  {form.description && (
-                    <p style={{ color: 'var(--muted)', fontSize: '0.875rem', marginTop: '0.35rem' }}>
-                      {form.description}
-                    </p>
-                  )}
-
-                  <div style={{ fontSize: '0.75rem', color: 'var(--muted)', marginTop: '0.65rem' }}>
-                    {form.status === 'OPEN'
-                      ? `Cierra el ${formatDateTime(form.end_time)}`
-                      : 'Convocatoria cerrada'}
-                  </div>
-
-                  {form.application_status === 'DRAFT' && (
-                    <div
-                      className={`postulacion-banner ${form.can_edit ? 'conditioned' : 'rejected'}`}
-                      style={{ marginTop: '0.75rem' }}
-                    >
-                      <div className="postulacion-banner-title">
-                        {form.can_edit ? 'Borrador sin enviar' : 'Borrador no enviado a tiempo'}
-                      </div>
-                      {form.can_edit
-                        ? 'Todavía no has enviado esta postulación. Mientras no la envíes no entra a revisión.'
-                        : 'La convocatoria cerró y este borrador nunca se envió, así que no entró a revisión.'}
-                    </div>
-                  )}
-
-                  {form.application_status === 'CONDITIONED' && (
-                    <div className="postulacion-banner conditioned" style={{ marginTop: '0.75rem' }}>
-                      <div className="postulacion-banner-title">Debes corregir tu postulación</div>
-                      {form.review_comment && <div>{form.review_comment}</div>}
-                      <div style={{ marginTop: '0.35rem', fontSize: '0.8125rem' }}>
-                        Tienes hasta el {formatDateTime(form.correction_deadline)}
-                      </div>
-                    </div>
+            <article key={form.id} className="card convocatoria">
+              <div>
+                <div className="convocatoria-titulo">
+                  <h3 className="hoja-titulo">{form.title}</h3>
+                  {form.application_status && (
+                    <ApplicationStatusBadge status={form.application_status} size="sm" />
                   )}
                 </div>
-
-                <Link
-                  href={`/mis-postulaciones/${form.id}`}
-                  className={form.can_edit ? 'btn btn-accent' : 'btn btn-outline'}
-                  style={{ flexShrink: 0 }}
-                >
-                  {callToAction(form)}
-                </Link>
+                {form.description && <p className="hoja-nota">{form.description}</p>}
+                <p className="hoja-nota">
+                  {form.status === 'OPEN'
+                    ? `Cierra el ${formatDateTime(form.end_time)}`
+                    : 'Convocatoria cerrada'}
+                </p>
               </div>
-            </div>
+
+              <Link
+                href={`/mis-postulaciones/${form.id}`}
+                className={form.can_edit ? 'btn btn-accent' : 'btn btn-outline'}
+              >
+                {callToAction(form)}
+              </Link>
+
+              {form.application_status === 'DRAFT' && (
+                <div className={`postulacion-banner ${form.can_edit ? 'info' : 'rejected'}`}>
+                  <div className="postulacion-banner-title">
+                    {form.can_edit ? 'Borrador sin enviar' : 'Borrador no enviado a tiempo'}
+                  </div>
+                  {form.can_edit
+                    ? 'Todavía no has enviado esta postulación. Mientras no la envíes no entra a revisión.'
+                    : 'La convocatoria cerró y este borrador nunca se envió, así que no entró a revisión.'}
+                </div>
+              )}
+
+              {form.application_status === 'CONDITIONED' && (
+                <div className="postulacion-banner conditioned">
+                  <div className="postulacion-banner-title">Debes corregir tu postulación</div>
+                  {form.review_comment && <div>{form.review_comment}</div>}
+                  <div>Tienes hasta el {formatDateTime(form.correction_deadline)}</div>
+                </div>
+              )}
+            </article>
           ))}
         </div>
       )}

@@ -127,6 +127,9 @@ export const REQUIRED_FILE_FIELDS: FileFieldKey[] = FILE_FIELDS.filter(
 export const ACCEPTED_FILE_TYPES = 'application/pdf,image/jpeg,image/png,image/webp';
 export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
+/** Versión vigente del aviso de /privacidad. Debe coincidir con PRIVACY_VERSION del backend. */
+export const PRIVACY_VERSION = 1;
+
 // ============================================
 // Etiquetas de estado
 // ============================================
@@ -137,6 +140,7 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   APPROVED: 'Aprobado',
   CONDITIONED: 'Condicionado',
   REJECTED: 'Denegado',
+  WITHDRAWN: 'Retirada',
 };
 
 export const FORM_STATUS_LABELS: Record<ApplicationFormStatus, string> = {
@@ -151,6 +155,16 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function formatDate(value?: string | null): string {
+  if (!value) return '—';
+
+  return new Date(value).toLocaleDateString('es-CR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 export function formatDateTime(value?: string | null): string {

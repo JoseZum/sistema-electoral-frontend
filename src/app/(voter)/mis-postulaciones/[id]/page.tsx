@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import Loader from '@/components/Loader';
 import ApplicationStatusBadge from '@/components/postulaciones/ApplicationStatusBadge';
+import Ficha from '@/components/postulaciones/Ficha';
 import FileField from '@/components/postulaciones/FileField';
 import FileViewer from '@/components/postulaciones/FileViewer';
 import {
@@ -18,8 +19,10 @@ import {
 import {
   FILE_FIELDS,
   POSITION_FIELD,
+  PRIVACY_VERSION,
   SELECT_FIELDS,
   TEXT_FIELDS,
+  formatDate,
   formatDateTime,
 } from '@/lib/postulaciones-fields';
 import type {
@@ -44,6 +47,14 @@ const EMPTY_VALUES: FormValues = {
   sede: '',
   career: '',
   position_id: '',
+};
+
+/** En la ficha de solo lectura, «Número de» sobra. */
+const SHORT_LABELS: Partial<Record<DataFieldKey, string>> = {
+  email: 'Correo',
+  national_id: 'Identificación',
+  carnet: 'Carné',
+  phone: 'Teléfono',
 };
 
 /**
@@ -84,8 +95,10 @@ export default function LlenarPostulacionPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [uploadingField, setUploadingField] = useState<FileFieldKey | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<{ field: FileFieldKey; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [viewingFile, setViewingFile] = useState<ApplicationFileMeta | null>(null);
 
@@ -158,10 +171,11 @@ export default function LlenarPostulacionPage() {
       // Se guarda primero para que el servidor valide la completitud contra
       // lo que el estudiante tiene en pantalla, no contra el último borrador.
       await saveMyApplication(formId, editablePayload());
-      const data = await submitMyApplication(formId);
+      const data = await submitMyApplication(formId, PRIVACY_VERSION);
       setDetail(data);
       setValues(buildValues(data));
-      setNotice('Tu postulación fue enviada. Recibirás la resolución en esta misma pantalla.');
+      // El aviso de envío queda arriba y el botón estaba al final.
+      window.scrollTo({ top: 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo enviar la postulación');
     } finally {
@@ -171,24 +185,31 @@ export default function LlenarPostulacionPage() {
 
   async function handleUpload(fieldKey: FileFieldKey, file: File) {
     setUploadingField(fieldKey);
-    setError(null);
+    setFileError(null);
     try {
       await uploadMyFile(formId, fieldKey, file);
-      await load();
+      // Sin tocar `values`: recargarlos borraría lo escrito que aún no se guarda.
+      setDetail(await getMyApplication(formId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo subir el archivo');
+      setFileError({
+        field: fieldKey,
+        message: err instanceof Error ? err.message : 'No se pudo subir el archivo',
+      });
     } finally {
       setUploadingField(null);
     }
   }
 
-  async function handleRemoveFile(fileId: string) {
-    setError(null);
+  async function handleRemoveFile(fieldKey: FileFieldKey, fileId: string) {
+    setFileError(null);
     try {
       await deleteMyFile(formId, fileId);
-      await load();
+      setDetail(await getMyApplication(formId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo eliminar el archivo');
+      setFileError({
+        field: fieldKey,
+        message: err instanceof Error ? err.message : 'No se pudo eliminar el archivo',
+      });
     }
   }
 
@@ -210,224 +231,265 @@ export default function LlenarPostulacionPage() {
   const { form, application } = detail;
   const canEdit = form.can_edit;
   const isConditioned = application?.status === 'CONDITIONED';
+  const alreadyAuthorized = application?.consent_version === PRIVACY_VERSION;
+  const authorized = alreadyAuthorized || accepted;
   const visibleFileFields = FILE_FIELDS.filter(
     (field) => field.key !== 'other' || form.allow_other_documents
   );
 
+  // Solo es campo lo que se puede cambiar; el resto se muestra como texto.
+  const canChange = (key: ApplicationFieldKey | 'email') =>
+    canEdit && key !== 'email' && editable.has(key as ApplicationFieldKey);
+  const textInputs = TEXT_FIELDS.filter((field) => canChange(field.key));
+  const selectInputs = SELECT_FIELDS.filter((field) => canChange(field.key));
+  const fixed = [...TEXT_FIELDS, ...SELECT_FIELDS].filter((field) => !canChange(field.key));
+  const fixTag = isConditioned && <span className="por-corregir">Por corregir</span>;
+  const positionName = detail.positions.find((position) => position.id === values.position_id)?.name;
+
   return (
     <div className="voter-content">
       <header className="voter-hero">
+        <Link href="/mis-postulaciones" className="volver">← Tus postulaciones</Link>
         <div className="swiss-bar" />
-        <Link href="/mis-postulaciones" className="btn btn-ghost btn-sm" style={{ marginBottom: '0.5rem' }}>
-          ← Mis postulaciones
-        </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexWrap: 'wrap' }}>
-          <h2 className="voter-hero-title" style={{ fontSize: '1.6rem' }}>{form.title}</h2>
+        <div className="voter-hero-linea">
+          <h2 className="voter-hero-title">{form.title}</h2>
           {application && <ApplicationStatusBadge status={application.status} />}
         </div>
         {form.description && <p className="voter-hero-sub">{form.description}</p>}
         {form.status === 'OPEN' && (
-          <p style={{ fontSize: '0.75rem', color: 'var(--muted)', marginTop: '0.35rem' }}>
-            Cierra el {formatDateTime(form.end_time)}
-          </p>
+          <p className="voter-hero-sub">Cierra el {formatDateTime(form.end_time)}</p>
         )}
       </header>
 
       {/* Resolución del administrador */}
       {isConditioned && (
-        <div className="postulacion-banner conditioned" style={{ marginBottom: '1rem' }}>
-          <div className="postulacion-banner-title">Tu postulación fue condicionada</div>
+        <div className="postulacion-banner conditioned">
+          <div className="postulacion-banner-title">Debes corregir tu postulación</div>
           {form.review_comment && <div>{form.review_comment}</div>}
-          <div style={{ marginTop: '0.35rem', fontSize: '0.8125rem' }}>
-            Solo puedes editar los campos señalados. Tienes hasta el{' '}
-            {formatDateTime(form.correction_deadline)}.
+          <div>
+            Solo puedes cambiar lo marcado como «Por corregir». Tienes hasta el{' '}
+            {formatDateTime(form.correction_deadline)}
           </div>
         </div>
       )}
 
       {application?.status === 'APPROVED' && (
-        <div className="postulacion-banner approved" style={{ marginBottom: '1rem' }}>
+        <div className="postulacion-banner approved">
           <div className="postulacion-banner-title">Postulación aprobada</div>
           {application.review_comment && <div>{application.review_comment}</div>}
         </div>
       )}
 
       {application?.status === 'REJECTED' && (
-        <div className="postulacion-banner rejected" style={{ marginBottom: '1rem' }}>
+        <div className="postulacion-banner rejected">
           <div className="postulacion-banner-title">Postulación denegada</div>
           {application.review_comment && <div>{application.review_comment}</div>}
         </div>
       )}
 
       {application?.status === 'SUBMITTED' && (
-        <div className="postulacion-banner info" style={{ marginBottom: '1rem' }}>
-          <div className="postulacion-banner-title">Postulación enviada</div>
-          Enviada el {formatDateTime(application.submitted_at)}. Está en revisión, así que no se
-          puede modificar por ahora.
+        <div className="postulacion-banner info" role="status">
+          <div className="postulacion-banner-title">Tu postulación fue enviada</div>
+          La enviaste el {formatDateTime(application.submitted_at)} Está en revisión y aquí verás la
+          resolución. Puedes ver o retirar tu autorización en{' '}
+          <Link href="/mis-datos" className="enlace">Mis datos</Link>.
         </div>
       )}
 
-      {notice && (
-        <div className="postulacion-banner approved" style={{ marginBottom: '1rem' }}>{notice}</div>
-      )}
-      {error && (
-        <div className="postulacion-banner rejected" style={{ marginBottom: '1rem' }}>{error}</div>
+      {application?.data_erased_at && (
+        <div className="postulacion-banner info">
+          <div className="postulacion-banner-title">
+            {application.status === 'WITHDRAWN' ? 'Retiraste esta postulación' : 'Postulación archivada'}
+          </div>
+          Borramos sus datos y documentos el {formatDate(application.data_erased_at)}.
+        </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem' }}>
-        {/* Puesto: solo aparece si el formulario define alguno */}
-        {detail.positions.length > 0 && (
-          <section className="card" style={{ padding: '1.25rem', display: 'grid', gap: '1rem' }}>
-            <div className="overline">Puesto</div>
-            {(() => {
-              const locked = !canEdit || !editable.has(POSITION_FIELD.key);
-              return (
-                <div className="input-group">
-                  <label htmlFor={POSITION_FIELD.key}>
-                    {POSITION_FIELD.label}
-                    {locked && <span style={{ color: 'var(--muted-light)' }}> · bloqueado</span>}
-                  </label>
+      {/* Sin datos no hay nada que mostrar, y el prellenado del padrón confundiría. */}
+      {!application?.data_erased_at && (
+        <form onSubmit={handleSubmit} className="card hoja">
+          {/* Puesto: solo aparece si el formulario define alguno */}
+          {detail.positions.length > 0 && (
+            <section>
+              {canChange(POSITION_FIELD.key) ? (
+                <>
+                  <h3 className="hoja-titulo">
+                    <label htmlFor={POSITION_FIELD.key}>Puesto al que te postulas</label>
+                    {fixTag}
+                  </h3>
                   <select
                     id={POSITION_FIELD.key}
-                    className={`input ${locked ? 'postulacion-input-locked' : ''}`}
+                    className="input"
                     value={values.position_id}
-                    disabled={locked}
                     onChange={(event) => update(POSITION_FIELD.key, event.target.value)}
                   >
                     <option value="">{POSITION_FIELD.placeholder}</option>
                     {detail.positions.map((position) => (
-                      <option key={position.id} value={position.id}>
-                        {position.name}
-                      </option>
+                      <option key={position.id} value={position.id}>{position.name}</option>
                     ))}
                   </select>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--muted-light)' }}>
-                    Elige el puesto al que quieres presentarte
-                  </span>
-                </div>
-              );
-            })()}
-          </section>
-        )}
+                </>
+              ) : (
+                <>
+                  <h3 className="hoja-titulo">Puesto al que te postulas</h3>
+                  <p className="hoja-texto">{positionName || '—'}</p>
+                </>
+              )}
+            </section>
+          )}
 
-        {/* Información personal */}
-        <section className="card" style={{ padding: '1.25rem', display: 'grid', gap: '1rem' }}>
-          <div className="overline">Información personal</div>
-
-          <div className="postulacion-grid-2">
-            {TEXT_FIELDS.map((field) => {
-              const locked = field.key === 'email' || !canEdit || !editable.has(field.key);
-              return (
-                <div key={field.key} className="input-group">
-                  <label htmlFor={field.key}>
-                    {field.label}
-                    {locked && <span style={{ color: 'var(--muted-light)' }}> · bloqueado</span>}
-                  </label>
-                  <input
-                    id={field.key}
-                    className={`input ${locked ? 'postulacion-input-locked' : ''}`}
-                    value={values[field.key]}
-                    inputMode={field.inputMode}
-                    disabled={locked}
-                    onChange={(event) => {
-                      // Los campos numéricos filtran en el propio input para
-                      // que el usuario vea de inmediato que no van guiones.
-                      const raw = event.target.value;
-                      update(field.key, field.numeric ? raw.replace(/[^0-9]/g, '') : raw);
-                    }}
-                  />
-                  {field.hint && (
-                    <span style={{ fontSize: '0.75rem', color: 'var(--muted-light)' }}>
-                      {field.hint}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Sede y carrera */}
-        <section className="card" style={{ padding: '1.25rem', display: 'grid', gap: '1rem' }}>
-          <div className="overline">Sede y carrera</div>
-
-          <div className="postulacion-grid-2">
-            {SELECT_FIELDS.map((field) => {
-              const locked = !canEdit || !editable.has(field.key);
-              const options = field.key === 'sede' ? detail.sedes : detail.careers;
-              return (
-                <div key={field.key} className="input-group">
-                  <label htmlFor={field.key}>
-                    {field.label}
-                    {locked && <span style={{ color: 'var(--muted-light)' }}> · bloqueado</span>}
-                  </label>
-                  <select
-                    id={field.key}
-                    className={`input ${locked ? 'postulacion-input-locked' : ''}`}
-                    value={values[field.key]}
-                    disabled={locked}
-                    onChange={(event) => update(field.key, event.target.value)}
-                  >
-                    <option value="">{field.placeholder}</option>
-                    {/* Si el padrón trae un valor que ya no está en el catálogo,
-                        se añade para no perder lo que el estudiante tenía. */}
-                    {!options.includes(values[field.key]) && values[field.key] && (
-                      <option value={values[field.key]}>{values[field.key]}</option>
-                    )}
-                    {options.map((option) => (
-                      <option key={option} value={option}>{option}</option>
-                    ))}
-                  </select>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Documentos */}
-        <section className="card" style={{ padding: '1.25rem', display: 'grid', gap: '0.75rem' }}>
-          <div className="overline">Documentos</div>
-          <p style={{ fontSize: '0.8125rem', color: 'var(--muted)' }}>
-            Solo se aceptan PDF o imágenes, hasta 4 MB por archivo.
-          </p>
-
-          {visibleFileFields.map((field) => (
-            <FileField
-              key={field.key}
-              label={
-                field.key === 'other' && form.other_documents_label
-                  ? form.other_documents_label
-                  : field.label
-              }
-              hint={field.hint}
-              files={filesByField.get(field.key) ?? []}
-              editable={canEdit && editable.has(field.key)}
-              multiple={field.multiple}
-              required={!field.optional}
-              uploading={uploadingField === field.key}
-              onUpload={(file) => handleUpload(field.key, file)}
-              onRemove={handleRemoveFile}
-              onView={setViewingFile}
+          <section>
+            <h3 className="hoja-titulo">Información personal</h3>
+            {textInputs.some((field) => field.numeric) && (
+              <p className="hoja-nota">Escribe los números sin guiones ni espacios.</p>
+            )}
+            {textInputs.length + selectInputs.length > 0 && (
+              <div className="postulacion-grid-2">
+                {textInputs.map((field) => (
+                  <div key={field.key} className="input-group">
+                    <label htmlFor={field.key}>{field.label}{fixTag}</label>
+                    <input
+                      id={field.key}
+                      className="input"
+                      value={values[field.key]}
+                      inputMode={field.inputMode}
+                      onChange={(event) => {
+                        // Los campos numéricos filtran en el propio input para
+                        // que el usuario vea de inmediato que no van guiones.
+                        const raw = event.target.value;
+                        update(field.key, field.numeric ? raw.replace(/[^0-9]/g, '') : raw);
+                      }}
+                    />
+                  </div>
+                ))}
+                {selectInputs.map((field) => {
+                  const options = field.key === 'sede' ? detail.sedes : detail.careers;
+                  return (
+                    <div key={field.key} className="input-group">
+                      <label htmlFor={field.key}>{field.label}{fixTag}</label>
+                      <select
+                        id={field.key}
+                        className="input"
+                        value={values[field.key]}
+                        onChange={(event) => update(field.key, event.target.value)}
+                      >
+                        <option value="">{field.placeholder}</option>
+                        {/* Si el padrón trae un valor que ya no está en el catálogo,
+                            se añade para no perder lo que el estudiante tenía. */}
+                        {!options.includes(values[field.key]) && values[field.key] && (
+                          <option value={values[field.key]}>{values[field.key]}</option>
+                        )}
+                        {options.map((option) => (
+                          <option key={option} value={option}>{option}</option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <Ficha
+              items={fixed.map((field) => [SHORT_LABELS[field.key] ?? field.label, values[field.key]])}
             />
-          ))}
-        </section>
+          </section>
 
-        {canEdit && (
-          <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={handleSaveDraft}
-              disabled={saving || submitting}
-            >
-              {saving ? 'Guardando…' : 'Guardar borrador'}
-            </button>
-            <button type="submit" className="btn btn-accent" disabled={saving || submitting}>
-              {submitting ? 'Enviando…' : isConditioned ? 'Reenviar postulación' : 'Enviar postulación'}
-            </button>
-          </div>
-        )}
-      </form>
+          <section>
+            <h3 className="hoja-titulo">Documentos</h3>
+            {canEdit && <p className="hoja-nota">PDF o imagen, hasta 4 MB por archivo.</p>}
+            <div>
+              {visibleFileFields.map((field) => (
+                <FileField
+                  key={field.key}
+                  label={
+                    field.key === 'other' && form.other_documents_label
+                      ? form.other_documents_label
+                      : field.label
+                  }
+                  files={filesByField.get(field.key) ?? []}
+                  editable={canEdit && editable.has(field.key)}
+                  toFix={isConditioned && editable.has(field.key)}
+                  multiple={field.multiple}
+                  required={!field.optional}
+                  uploading={uploadingField === field.key}
+                  error={fileError?.field === field.key ? fileError.message : null}
+                  onUpload={(file) => handleUpload(field.key, file)}
+                  onRemove={(fileId) => handleRemoveFile(field.key, fileId)}
+                  onView={setViewingFile}
+                />
+              ))}
+            </div>
+          </section>
+
+          {canEdit && (
+            <section>
+              <h3 className="hoja-titulo">Uso de tus datos personales</h3>
+              <p className="hoja-texto">
+                Usaremos tu identificación, tu teléfono y tus documentos solo para tramitar esta
+                postulación.
+              </p>
+              <Ficha
+                items={[
+                  ['Quién los ve', 'Administradores del Tribunal'],
+                  ['Se borran', '6 meses después del cierre'],
+                  ['Se guardan en', 'Servidores de Estados Unidos'],
+                  ...(alreadyAuthorized
+                    ? [['Autorización', formatDate(application?.consent_at)] as [string, string]]
+                    : []),
+                ]}
+              />
+              {/* En otra pestaña para no perder lo que ya escribió. */}
+              <p className="hoja-nota">
+                <Link href="/privacidad" target="_blank" className="enlace">
+                  Leer el aviso de privacidad completo
+                </Link>
+              </p>
+              {!alreadyAuthorized && (
+                <label className="autorizacion">
+                  <input
+                    type="checkbox"
+                    checked={accepted}
+                    onChange={(event) => setAccepted(event.target.checked)}
+                  />
+                  <span>
+                    Autorizo al Tribunal a usar estos datos para tramitar mi postulación y a
+                    guardarlos fuera de Costa Rica.
+                  </span>
+                </label>
+              )}
+            </section>
+          )}
+
+          {canEdit && (
+            <div className="hoja-pie">
+              {notice && <div className="postulacion-banner approved" role="status">{notice}</div>}
+              {error && <div className="postulacion-banner rejected" role="alert">{error}</div>}
+              <div className="hoja-acciones">
+                {!authorized && (
+                  <span id="falta-autorizacion" className="hoja-nota">
+                    Para enviarla, marca la autorización.
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={handleSaveDraft}
+                  disabled={saving || submitting}
+                >
+                  {saving ? 'Guardando…' : 'Guardar borrador'}
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-accent"
+                  disabled={saving || submitting || !authorized}
+                  aria-describedby={authorized ? undefined : 'falta-autorizacion'}
+                >
+                  {submitting ? 'Enviando…' : isConditioned ? 'Reenviar postulación' : 'Enviar postulación'}
+                </button>
+              </div>
+            </div>
+          )}
+        </form>
+      )}
 
       <FileViewer file={viewingFile} loadUrl={getMyFileUrl} onClose={() => setViewingFile(null)} />
     </div>

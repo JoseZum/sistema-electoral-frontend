@@ -196,6 +196,8 @@ const FIELD_LABELS: Record<string, string> = {
   correction_deadline: 'plazo de corrección',
   submitted_at: 'enviada el',
   reviewed_at: 'revisada el',
+  consent_version: 'versión del aviso de privacidad',
+  consent_at: 'autorizó el uso de sus datos el',
 };
 
 function fieldLabel(key: string): string {
@@ -216,6 +218,7 @@ const STATUS_LABELS: Record<string, string> = {
   APPROVED: 'Aprobada',
   CONDITIONED: 'Condicionada',
   REJECTED: 'Denegada',
+  WITHDRAWN: 'Retirada',
   // Audiencia de una convocatoria
   FULL_PADRON: 'Todo el padrón',
   FILTERED: 'Padrón filtrado',
@@ -889,6 +892,7 @@ function buildNarrative(log: AuditLog): Narrative {
         APPROVED: 'aprobó la postulación de',
         CONDITIONED: 'condicionó la postulación de',
         REJECTED: 'denegó la postulación de',
+        WITHDRAWN: 'retiró y borró los datos de la postulación de',
         DRAFT: 'reabrió la postulación de',
       };
       const badges: Record<string, Narrative['opBadge']> = {
@@ -896,6 +900,7 @@ function buildNarrative(log: AuditLog): Narrative {
         APPROVED: { label: 'Aprobada', variant: 'create' },
         CONDITIONED: { label: 'Condicionada', variant: 'update' },
         REJECTED: { label: 'Denegada', variant: 'delete' },
+        WITHDRAWN: { label: 'Retirada', variant: 'delete' },
         DRAFT: { label: 'Reabierta', variant: 'update' },
       };
 

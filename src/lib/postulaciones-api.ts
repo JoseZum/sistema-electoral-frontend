@@ -11,6 +11,7 @@ import type {
   FileFieldKey,
   MyApplicationDetail,
   MyApplicationFormSummary,
+  MyData,
   ReviewApplicationPayload,
   SaveApplicationPayload,
   UpdateApplicationFormPayload,
@@ -117,9 +118,10 @@ export async function saveMyApplication(formId: string, payload: SaveApplication
   });
 }
 
-export async function submitMyApplication(formId: string) {
+export async function submitMyApplication(formId: string, consentVersion: number) {
   return apiClient<MyApplicationDetail>(`/api/mis-postulaciones/${formId}/enviar`, {
     method: 'POST',
+    body: JSON.stringify({ consent_version: consentVersion }),
   });
 }
 
@@ -136,6 +138,26 @@ export async function uploadMyFile(formId: string, fieldKey: FileFieldKey, file:
 export async function deleteMyFile(formId: string, fileId: string) {
   return apiClient<{ success: boolean }>(`/api/mis-postulaciones/${formId}/archivos/${fileId}`, {
     method: 'DELETE',
+  });
+}
+
+// ============================================
+// MIS DATOS
+// ============================================
+
+export async function getMyData() {
+  return apiClient<MyData>('/api/mis-postulaciones/datos');
+}
+
+/** Retira la autorización y borra los datos de todas sus postulaciones. No se puede deshacer. */
+export async function withdrawMyApplications() {
+  return apiClient<MyData>('/api/mis-postulaciones/datos', { method: 'DELETE' });
+}
+
+export async function requestDataCorrection(description: string) {
+  return apiClient<{ key: string }>('/api/support/tickets', {
+    method: 'POST',
+    body: JSON.stringify({ type: 'consulta', summary: 'Corrección de datos personales', description }),
   });
 }
 
